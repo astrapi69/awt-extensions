@@ -4,6 +4,16 @@
 Version 2.1-SNAPSHOT
 -------------
 
+CHANGED:
+
+- releases go to Maven Central through the Central Portal, as in the rest of the family: the
+  `com.gradleup.nmcp` plugin uploads, the maintainer releases each deployment in the Portal, and a
+  `RELEASE-*` tag runs the new `publish.yml`, which signs with the signing subkey that the secret
+  `GPG_KEY_ID` names. An upload leaves only from CI, a release only from its tag; a half-configured key
+  and a release without a key are refused. The OSSRH this project published to is shut down: its settings
+  are gone, the build no longer needs `ossrhUsername` and `ossrhPassword` for a release version, and
+  snapshots resolve from the Central Portal's snapshot repository
+
 
 Version 2.0
 -------------
