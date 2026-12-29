@@ -43,7 +43,13 @@ public class DisposeWindowAction extends AbstractAction
 	/** The Constant serialVersionUID. */
 	@Serial
 	private static final long serialVersionUID = 1L;
-	/** The window. */
+	/**
+	 * The window to dispose
+	 *
+	 * @param window
+	 *            the window to dispose
+	 * @return the window to dispose
+	 */
 	@Getter
 	@Setter
 	private Window window;
