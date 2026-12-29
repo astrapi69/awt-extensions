@@ -65,7 +65,9 @@ public enum ComponentPositionPreference
 	public static final int DEFAULT_HEIGHT = 500;
 
 	/**
-	 * The Key.
+	 * The key suffix
+	 *
+	 * @return the key suffix
 	 */
 	private final String key;
 
