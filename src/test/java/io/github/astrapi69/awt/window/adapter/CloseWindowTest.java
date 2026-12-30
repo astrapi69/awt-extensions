@@ -24,117 +24,107 @@
  */
 package io.github.astrapi69.awt.window.adapter;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-
-import java.awt.Color;
-import java.awt.Dimension;
+import java.awt.EventQueue;
 import java.awt.Frame;
 import java.awt.event.WindowEvent;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * The unit test class for the class CloseWindow
+ * The unit test class for the class {@link CloseWindow}. It ends the JVM, so the events that do it
+ * run in a JVM of their own
  */
-public class CloseWindowTest
+class CloseWindowTest
 {
-	boolean actual;
 
-	/** The dispose window. */
-	DisposeWindow disposeWindow = null;
+	/** The exit code of a JVM that {@link CloseWindow} did not end */
+	private static final int STILL_RUNNING = 3;
 
-	/** The frame. */
-	Frame frame = null;
-
-	@BeforeEach
-	protected void setUp()
+	/** An application whose window gets the event with the id in the first argument */
+	static class ApplicationWithOneWindow
 	{
-	}
-
-	@AfterEach
-	protected void tearDown()
-	{
-		this.frame.removeAll();
-		this.frame = null;
-		this.disposeWindow = null;
+		public static void main(final String[] args)
+		{
+			final Frame frame = new Frame("the window of an application");
+			frame.addWindowListener(new CloseWindow());
+			frame.dispatchEvent(new WindowEvent(frame, Integer.parseInt(args[0])));
+			System.exit(STILL_RUNNING);
+		}
 	}
 
 	/**
-	 * Test method for {@link CloseWindow#windowClosed(WindowEvent)}
+	 * Test method for {@link CloseWindow#windowClosing(WindowEvent)} and
+	 * {@link CloseWindow#windowClosed(WindowEvent)}
 	 */
-	@Test
-	@Disabled
-	public void testWindowClosedWindowEvent()
+	@DisplayName("the event of a window that closes ends the application, any other leaves it running")
+	@ParameterizedTest(name = "{0}")
+	@CsvSource({ "windowClosing, " + WindowEvent.WINDOW_CLOSING + ", 0",
+			"windowClosed, " + WindowEvent.WINDOW_CLOSED + ", 0",
+			"windowIconified, " + WindowEvent.WINDOW_ICONIFIED + ", " + STILL_RUNNING })
+	void endsTheApplicationWithItsWindow(final String event, final int eventId,
+		final int expectedExitCode, @TempDir final Path directory) throws Exception
 	{
-		this.disposeWindow = new DisposeWindow();
-		this.frame = new Frame("testWindowClosedWindowEvent");
-		this.frame.addWindowListener(this.disposeWindow);
-		final Color color = new Color(0, 180, 0);
-		final DrawMessage message = new DrawMessage("testWindowClosedWindowEvent", color);
-		this.frame.add("Center", message);
-		this.frame.pack();
-		this.frame.setSize(new Dimension(400, 160));
-
-		this.frame.setVisible(true);
-		this.frame.repaint();
+		final File output = directory.resolve("output.txt").toFile();
+		final Process application = new ProcessBuilder(
+			Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-cp",
+			System.getProperty("java.class.path"), ApplicationWithOneWindow.class.getName(),
+			String.valueOf(eventId)).redirectErrorStream(true).redirectOutput(output).start();
 		try
 		{
-			Thread.sleep(1000);
+			assertTrue(application.waitFor(60, TimeUnit.SECONDS), "the application still runs");
+			assertEquals(expectedExitCode, application.exitValue(),
+				() -> contentOf(output.toPath()));
 		}
-		catch (final InterruptedException e1)
+		finally
 		{
-			e1.printStackTrace();
+			application.destroyForcibly();
 		}
-		final WindowEvent we = new WindowEvent(this.frame, this.frame.getY());
-
-		this.disposeWindow.windowClosed(we);
-		actual = this.frame.isVisible();
-		assertFalse(actual);
-
-		actual = this.frame.isShowing();
-		assertFalse(actual);
-
-		actual = this.frame.isActive();
-		assertFalse(actual);
 	}
 
 	/**
-	 * Test method for {@link CloseWindow#windowClosing(WindowEvent)}
+	 * Test method for {@link CloseWindow#CloseWindow()}
 	 */
 	@Test
-	@Disabled
-	public void testWindowClosingWindowEvent()
+	@DisplayName("a window that is only iconified stays as it is")
+	void leavesAWindowAloneThatDoesNotClose() throws Exception
 	{
-		this.disposeWindow = new DisposeWindow();
-		this.frame = new Frame("testWindowClosedWindowEvent");
-		this.frame.addWindowListener(this.disposeWindow);
-		final Color color = new Color(0, 180, 0);
-		final DrawMessage message = new DrawMessage("testWindowClosingWindowEvent", color);
-		this.frame.add("Center", message);
-		this.frame.pack();
-		this.frame.setSize(new Dimension(400, 60));
-		this.frame.setVisible(true);
+		EventQueue.invokeAndWait(() -> {
+			final Frame frame = new Frame("a window that stays");
+			final CloseWindow closeWindow = new CloseWindow();
+			frame.addWindowListener(closeWindow);
+			frame.pack();
+			frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_ICONIFIED));
+			final boolean displayable = frame.isDisplayable();
+			// the window that is disposed tells its listeners that it closed, which would end this
+			// JVM
+			frame.removeWindowListener(closeWindow);
+			frame.dispose();
+			assertTrue(displayable);
+		});
+	}
+
+	private static String contentOf(final Path output)
+	{
 		try
 		{
-			Thread.sleep(1000);
+			return Files.readString(output);
 		}
-		catch (final InterruptedException e1)
+		catch (final IOException exception)
 		{
-			e1.printStackTrace();
+			return exception.toString();
 		}
-		final WindowEvent we = new WindowEvent(this.frame, this.frame.getX());
-
-		this.disposeWindow.windowClosing(we);
-		actual = this.frame.isVisible();
-		assertFalse(actual);
-
-		actual = this.frame.isShowing();
-		assertFalse(actual);
-
 	}
 
 }
