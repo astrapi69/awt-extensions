@@ -12,6 +12,7 @@ CHANGED:
   to 0.67.0 under its new id 'io.github.ben-manes.versions'
 - update of dependency lombok to new version 1.18.48, which is needed at compile time only
 - Spotless keeps the license header, and tagRelease calls git itself
+- update of test dependency junit-jupiter to version 6.1.3
 - releases go to Maven Central through the Central Portal, as in the rest of the family: the
   `com.gradleup.nmcp` plugin uploads, the maintainer releases each deployment in the Portal, and a
   `RELEASE-*` tag runs the new `publish.yml`, which signs with the signing subkey that the secret
