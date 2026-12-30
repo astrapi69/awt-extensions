@@ -38,6 +38,13 @@ public class DisposeWindow extends WindowAdapter
 {
 
 	/**
+	 * Instantiates a new {@link DisposeWindow} object
+	 */
+	public DisposeWindow()
+	{
+	}
+
+	/**
 	 * {@inheritDoc}
 	 */
 	@Override

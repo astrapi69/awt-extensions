@@ -31,8 +31,6 @@ import java.awt.Toolkit;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -41,21 +39,8 @@ import org.junit.jupiter.api.Test;
  * @version 1.0
  * @author Asterios Raptis
  */
-@Disabled
 public class ScreenSizeExtensionsTest
 {
-	@BeforeEach
-	public void setup()
-	{
-		System.setProperty("java.awt.headless", "false");
-	}
-
-	public void tearDown()
-	{
-		System.setProperty("java.awt.headless", "true");
-	}
-
-
 	/**
 	 * Test method for {@link ScreenSizeExtensions#computeDialogPositions(int, int)}
 	 */

@@ -38,6 +38,13 @@ public class CloseWindow extends WindowAdapter
 {
 
 	/**
+	 * Instantiates a new {@link CloseWindow} object
+	 */
+	public CloseWindow()
+	{
+	}
+
+	/**
 	 * {@inheritDoc}
 	 */
 	@Override
